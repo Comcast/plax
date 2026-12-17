@@ -42,12 +42,11 @@ func TestMock(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	readDone := make(chan error, 1)
 	go func() {
 		m := c.(*MockChan)
 		in := bufio.NewReader(strings.NewReader("topic payload"))
-		if err = m.Read(ctx, in); err != nil {
-			t.Fatal(err)
-		}
+		readDone <- m.Read(ctx, in)
 	}()
 
 	msg := <-c.Recv(ctx)
@@ -58,7 +57,11 @@ func TestMock(t *testing.T) {
 		t.Fatal(msg.Payload)
 	}
 
-	if err = c.Kill(ctx); err == nil {
+	if err := <-readDone; err != nil {
+		t.Fatal(err)
+	}
+
+	if err := c.Kill(ctx); err == nil {
 		t.Fatal("should have complained")
 	}
 
