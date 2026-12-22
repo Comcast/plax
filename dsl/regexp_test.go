@@ -36,3 +36,26 @@ func TestRegexpMatch(t *testing.T) {
 		}
 	}
 }
+
+func TestRegexpMatchRepeatedName(t *testing.T) {
+	for _, tc := range []struct {
+		pattern, input, key, want string
+	}{
+		{`^(?:id=(?P<ID>[0-9]+)|ref:(?P<ID>[0-9]+))$`, "id=42", "?ID", "42"},
+		{`^(?:id=(?P<ID>[0-9]+)|ref:(?P<ID>[0-9]+))$`, "ref:17", "?ID", "17"},
+		{`^(?P<city>東京)|(?P<city>Paris)$`, "東京", "?*city", "東京"},
+		{`^(?P<ID>a)(?P<ID>b)$`, "ab", "?ID", "b"},
+		{`^(?P<ID>a)(?P<ID>b*)$`, "a", "?ID", ""},
+		{`^(?P<ID>a)?b$`, "b", "?ID", ""},
+	} {
+		t.Run(tc.input+"_"+tc.pattern, func(t *testing.T) {
+			got, err := RegexpMatch(tc.pattern, tc.input)
+			if err != nil || len(got) != 1 {
+				t.Fatalf("RegexpMatch returned %v, %v", got, err)
+			}
+			if value, ok := got[0][tc.key]; !ok || value != tc.want {
+				t.Errorf("got %v, want %s = %q", got, tc.key, tc.want)
+			}
+		})
+	}
+}
