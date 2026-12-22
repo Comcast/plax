@@ -334,3 +334,27 @@ func TestVarSyntax(t *testing.T) {
 		})
 	}
 }
+
+func TestEmptyJSONSplices(t *testing.T) {
+	ctx := NewCtx(context.Background(), []string{"."})
+	b, err := NewSubber("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		value       interface{}
+		input, want string
+	}{
+		{[]interface{}(nil), `["{v|json$}"]`, `[]`},
+		{map[string]interface{}(nil), `{"{v|json@}"}`, `{}`},
+		{[]interface{}{}, `["{v|json$}"]`, `[]`},
+		{map[string]interface{}{}, `{"{v|json@}"}`, `{}`},
+		{[]interface{}(nil), `"{v|json}"`, `null`},
+		{map[string]interface{}(nil), `"{v|json}"`, `null`},
+	} {
+		got, err := b.Sub(ctx, Bindings{"v": tc.value}, tc.input)
+		if err != nil || got != tc.want {
+			t.Errorf("%s with %#v: got %q, %v; want %q", tc.input, tc.value, got, err, tc.want)
+		}
+	}
+}

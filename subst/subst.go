@@ -241,6 +241,9 @@ func serialJSON(x interface{}, spliceMode string) (string, error) {
 		if !is {
 			return "", fmt.Errorf("%#v isn't an %T for splice mode %s", x, xs, spliceMode)
 		}
+		if len(xs) == 0 {
+			return "", nil
+		}
 		js, err := JSONMarshal(&xs)
 		if err != nil {
 			return "", err
@@ -250,6 +253,9 @@ func serialJSON(x interface{}, spliceMode string) (string, error) {
 		m, is := x.(map[string]interface{})
 		if !is {
 			return "", fmt.Errorf("%#v isn't an %T for splice mode %s", x, m, spliceMode)
+		}
+		if len(m) == 0 {
+			return "", nil
 		}
 		js, err := JSONMarshal(&m)
 		if err != nil {
