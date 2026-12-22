@@ -29,9 +29,9 @@ func RegexpMatch(pat string, target interface{}) ([]match.Bindings, error) {
 		return nil, fmt.Errorf("RegexpMatch wants a %T target, not a %T", s, target)
 	}
 
-	ss := r.FindStringSubmatch(s)
+	indices := r.FindStringSubmatchIndex(s)
 
-	if ss == nil {
+	if indices == nil {
 		return nil, nil
 	}
 
@@ -47,8 +47,6 @@ func RegexpMatch(pat string, target interface{}) ([]match.Bindings, error) {
 			continue
 		}
 
-		val := ss[i]
-
 		sym := "?"
 		if first, has := FirstRune(name); has {
 			if unicode.IsLower(first) {
@@ -57,7 +55,16 @@ func RegexpMatch(pat string, target interface{}) ([]match.Bindings, error) {
 		}
 		sym += name
 
-		bs[sym] = val
+		start, end := indices[2*i], indices[2*i+1]
+		if start < 0 {
+			// An unmatched alternative must not erase an earlier capture.
+			// Keep the empty binding for an absent optional group.
+			if _, exists := bs[sym]; !exists {
+				bs[sym] = ""
+			}
+			continue
+		}
+		bs[sym] = s[start:end]
 	}
 
 	return bss, nil
