@@ -149,6 +149,11 @@ type MQTTOpts struct {
 	// The default is DefaultMQTTBufferSize.
 	BufferSize int `json:",omitempty yaml:",omitempty"`
 
+	// QoS is the MQTT quality of service for publishing and the
+	// maximum requested for subscriptions. Use 0, 1 (default), or 2.
+	// WillQoS controls the Last Will separately.
+	QoS *byte `json:",omitempty" yaml:",omitempty"`
+
 	// All durations are given in milliseconds.  Why? Because we
 	// shamelessly transform interface{}s to what we want via
 	// serialization.
@@ -392,8 +397,15 @@ func (c *MQTT) Close(ctx *dsl.Ctx) error {
 	return nil
 }
 
+func (o *MQTTOpts) qos() byte {
+	if o.QoS == nil {
+		return 1
+	}
+	return *o.QoS
+}
+
 func (c *MQTT) Sub(ctx *dsl.Ctx, topic string) error {
-	t := c.client.Subscribe(topic, 1, nil)
+	t := c.client.Subscribe(topic, c.opts.qos(), nil)
 	if ok := t.WaitTimeout(dur(c.opts.SubTimeout)); !ok {
 		ctx.Warnf("Warning: MQTT wait timeout on Sub: %s", topic)
 	}
@@ -406,7 +418,7 @@ func (c *MQTT) Pub(ctx *dsl.Ctx, m dsl.Msg) error {
 	if err != nil {
 		return nil
 	}
-	t := c.client.Publish(m.Topic, 1, false, js)
+	t := c.client.Publish(m.Topic, c.opts.qos(), false, js)
 	t.WaitTimeout(dur(c.opts.PubTimeout))
 
 	return t.Error()
@@ -447,6 +459,10 @@ func NewMQTTChan(ctx *dsl.Ctx, opts interface{}) (dsl.Chan, error) {
 
 	if err = json.Unmarshal(js, &o); err != nil {
 		return nil, fmt.Errorf("NewMQTTChan: %w", err)
+	}
+
+	if o.qos() > 2 {
+		return nil, fmt.Errorf("NewMQTTChan: QoS must be 0, 1, or 2, got %d", o.qos())
 	}
 
 	if o.PubTimeout == 0 {

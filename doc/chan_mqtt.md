@@ -75,6 +75,10 @@ to the MQTT broker.
     
     The default is DefaultMQTTBufferSize.
 
+1. `QoS` (*uint8) is the MQTT quality of service for publishing and the
+    maximum requested for subscriptions. Use 0, 1 (default), or 2.
+    WillQoS controls the Last Will separately.
+
 1. `PubTimeout` (int64) is the timeout in milliseconds for MQTT PUBACK.
 
 1. `SubTimeout` (int64) is the timeout in milliseconds for MQTT SUBACK.
